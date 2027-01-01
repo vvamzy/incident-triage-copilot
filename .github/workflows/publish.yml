@@ -1,0 +1,104 @@
+name: Publish to Hugging Face Hub
+
+# One-way GitHub -> Hugging Face sync using keyless OIDC Trusted Publishers.
+# Prerequisite: create all three Hub repos and add GitHub Actions as a Trusted Publisher
+# on each repo's Settings page, pinned to this workflow file (publish.yml).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: Model backend to train and publish
+        required: false
+        default: transformer
+        type: choice
+        options: [transformer, sklearn]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-to-hub
+  cancel-in-progress: false
+
+env:
+  HF_USERNAME: ${{ vars.HF_USERNAME || 'vamsimiriyala' }}
+  MODEL_BACKEND: ${{ inputs.backend || vars.MODEL_BACKEND || 'transformer' }}
+  MIN_MACRO_F1: "0.85"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install project dependencies
+        run: |
+          if [ "$MODEL_BACKEND" = "transformer" ]; then
+            python -m pip install -e ".[transformer]"
+          else
+            python -m pip install -e .
+          fi
+
+      - name: Generate and validate synthetic dataset
+        run: |
+          python -m src.generate_data --output-dir data --num-samples 10000 --seed 42
+          python -m src.validate --data-dir data
+          python -m src.cards --stats data/split_stats.json --output dist/dataset/README.md --hf-user "$HF_USERNAME"
+
+      - name: Train and evaluate model (quality gate)
+        run: |
+          python -m src.train \
+            --backend "$MODEL_BACKEND" \
+            --data-dir data \
+            --output-dir dist/model \
+            --seed 42
+          python -m src.evaluate \
+            --data-dir data \
+            --model-dir dist/model \
+            --min-macro-f1 "$MIN_MACRO_F1" \
+            --hf-user "$HF_USERNAME"
+
+      - name: Package Gradio Space
+        run: |
+          python -m src.package_space \
+            --backend "$MODEL_BACKEND" \
+            --hf-user "$HF_USERNAME" \
+            --output-dir dist/space
+
+      - name: Install Hugging Face CLI
+        run: |
+          curl -LsSf https://hf.co/cli/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Publish dataset
+        env:
+          HF_OIDC_RESOURCE: datasets/${{ env.HF_USERNAME }}/incident-triage-logs
+        run: |
+          hf upload "datasets/$HF_USERNAME/incident-triage-logs" ./dist/dataset . \
+            --repo-type=dataset \
+            --commit-message "Publish dataset from ${GITHUB_SHA::7}"
+
+      - name: Publish model
+        env:
+          HF_OIDC_RESOURCE: ${{ env.HF_USERNAME }}/incident-triage-classifier
+        run: |
+          hf upload "$HF_USERNAME/incident-triage-classifier" ./dist/model . \
+            --commit-message "Publish ${MODEL_BACKEND} model from ${GITHUB_SHA::7}"
+
+      - name: Publish Space
+        env:
+          HF_OIDC_RESOURCE: spaces/${{ env.HF_USERNAME }}/incident-triage-copilot
+        run: |
+          hf upload "spaces/$HF_USERNAME/incident-triage-copilot" ./dist/space . \
+            --repo-type=space \
+            --commit-message "Publish Space from ${GITHUB_SHA::7}"
