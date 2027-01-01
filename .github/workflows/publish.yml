@@ -51,10 +51,12 @@ jobs:
             python -m pip install -e .
           fi
 
-      - name: Generate and validate synthetic dataset
+      - name: Generate, validate and assemble synthetic dataset
         run: |
           python -m src.generate_data --output-dir data --num-samples 10000 --seed 42
           python -m src.validate --data-dir data
+          mkdir -p dist/dataset
+          cp data/*.parquet data/split_stats.json dist/dataset/
           python -m src.cards --stats data/split_stats.json --output dist/dataset/README.md --hf-user "$HF_USERNAME"
 
       - name: Train and evaluate model (quality gate)
