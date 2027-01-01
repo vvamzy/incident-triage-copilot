@@ -84,10 +84,8 @@ jobs:
             --hf-user "$HF_USERNAME" \
             --output-dir dist/space
 
-      - name: Install Hugging Face CLI
-        run: |
-          curl -LsSf https://hf.co/cli/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Verify Hugging Face CLI (installed via huggingface_hub)
+        run: hf version
 
       - name: Publish dataset
         env:
