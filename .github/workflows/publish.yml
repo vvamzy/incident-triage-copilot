@@ -91,7 +91,7 @@ jobs:
         env:
           HF_OIDC_RESOURCE: datasets/${{ env.HF_USERNAME }}/incident-triage-logs
         run: |
-          hf upload "datasets/$HF_USERNAME/incident-triage-logs" ./dist/dataset . \
+          hf upload "$HF_USERNAME/incident-triage-logs" ./dist/dataset . \
             --repo-type=dataset \
             --commit-message "Publish dataset from ${GITHUB_SHA::7}"
 
@@ -106,6 +106,6 @@ jobs:
         env:
           HF_OIDC_RESOURCE: spaces/${{ env.HF_USERNAME }}/incident-triage-copilot
         run: |
-          hf upload "spaces/$HF_USERNAME/incident-triage-copilot" ./dist/space . \
+          hf upload "$HF_USERNAME/incident-triage-copilot" ./dist/space . \
             --repo-type=space \
             --commit-message "Publish Space from ${GITHUB_SHA::7}"
