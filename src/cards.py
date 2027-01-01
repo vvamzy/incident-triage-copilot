@@ -28,10 +28,6 @@ def _check_card(card: str) -> str:
     return card
 
 
-def dataset_full_name(hf_user: str) -> str:
-    return f"datasets/{hf_user}/{DATASET_REPO}"
-
-
 def model_full_name(hf_user: str) -> str:
     return f"{hf_user}/{MODEL_REPO}"
 
@@ -147,7 +143,7 @@ def render_model_card(
                         "task": {"type": "text-classification"},
                         "dataset": {
                             "name": "Incident Triage Logs",
-                            "type": dataset_full_name(hf_user),
+                            "type": f"{hf_user}/{DATASET_REPO}",
                         },
                         "metrics": [
                             {

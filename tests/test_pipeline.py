@@ -83,6 +83,11 @@ def test_cards_have_valid_frontmatter_and_no_secrets(trained: dict[str, Path]) -
         assert parsed["license"] == "mit"
         assert "demo-user" in body
         assert "synthetic" in body.lower()
+        if "model-index" in parsed:
+            assert (
+                parsed["model-index"][0]["results"][0]["dataset"]["type"]
+                == "demo-user/incident-triage-logs"
+            )
 
 
 def test_package_static_space(trained: dict[str, Path]) -> None:

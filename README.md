@@ -82,9 +82,10 @@ ruff check . && ruff format --check . && pytest -q
    - Space: [`vamsimiriyala/incident-triage-copilot`](https://huggingface.co/new-space) (**Static SDK** — free; Gradio requires HF PRO)
 2. **Configure Trusted Publishers** on each Hub repo's **Settings → Trusted Publishers**:
    - Provider: `GitHub Actions`
-   - GitHub repository: `vvamzy/incident-triage-copilot` (adjust if you pick a different repo name)
-   - Branch: `main`
-   - Workflow file: `publish.yml`
+   - Claims (all exact): `repository` = `vvamzy/incident-triage-copilot`,
+     `ref` = `refs/heads/main`,
+     `workflow_ref` = `vvamzy/incident-triage-copilot/.github/workflows/publish.yml@refs/heads/main`
+     (these pin the publisher to this workflow file on `main`)
 3. **Set repository variables (optional)** under GitHub **Settings → Secrets and variables → Actions → Variables**:
    - `HF_USERNAME` is already defaulted to `vamsimiriyala` in both workflows — no need to set it
    - `MODEL_BACKEND` = `sklearn` (default; tiny, fast, Static Space) or `transformer` (ModernBERT fine-tune + Gradio Space, requires HF PRO)

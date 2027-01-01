@@ -87,16 +87,6 @@ jobs:
       - name: Verify Hugging Face CLI (installed via huggingface_hub)
         run: hf version
 
-      - name: Inspect CI OIDC identity
-        run: |
-          python -c "
-          import base64, json
-          from huggingface_hub._oidc import get_oidc_token
-          payload = get_oidc_token().split('.')[1]
-          payload += '=' * (-len(payload) % 4)
-          print(json.dumps(json.loads(base64.urlsafe_b64decode(payload)), indent=2))
-          "
-
       - name: Publish dataset
         env:
           HF_OIDC_RESOURCE: datasets/${{ env.HF_USERNAME }}/incident-triage-logs
