@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Incident Triage Copilot</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1><span class="emoji">🚨</span> Incident Triage Copilot</h1>
+      <p class="subtitle">Predict <strong>severity</strong>, <strong>root cause</strong> and the matching <strong>remediation runbook</strong> from DevOps logs — 100% in your browser.</p>
+      <nav class="links">
+        <a href="https://huggingface.co/vamsimiriyala/incident-triage-classifier" target="_blank" rel="noopener">Model</a>
+        <a href="https://huggingface.co/datasets/vamsimiriyala/incident-triage-logs" target="_blank" rel="noopener">Dataset</a>
+        <a href="https://github.com/vvamzy/incident-triage-copilot" target="_blank" rel="noopener">GitHub / CI</a>
+      </nav>
+    </header>
+
+    <div class="grid">
+      <section class="card input-card">
+        <div class="card-title">
+          <h2>Log snippet</h2>
+          <span id="status" class="status">Loading model…</span>
+        </div>
+        <textarea id="log-input" rows="10" placeholder="Paste a Kubernetes, CI/CD, Terraform or gateway log excerpt here…" spellcheck="false"></textarea>
+        <div class="actions">
+          <button id="triage-btn" type="button" disabled>Triage incident</button>
+          <button id="clear-btn" type="button" class="secondary">Clear</button>
+        </div>
+        <div class="examples">
+          <p class="small-title">Try an example</p>
+          <div id="example-list" class="example-list"></div>
+        </div>
+      </section>
+
+      <section class="card output-card" id="output-card">
+        <div class="card-title"><h2>Triage report</h2></div>
+        <div id="report" class="report">
+          <p class="muted">Load an example or paste a log snippet, then click <strong>Triage incident</strong>.</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      Trained on <strong>synthetic</strong> incidents · Client-side TF-IDF + LogisticRegression inference ·
+      Nothing you paste leaves your browser · Demo/educational use only; keep a human in the loop.
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

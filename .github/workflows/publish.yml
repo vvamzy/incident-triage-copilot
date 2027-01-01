@@ -3,6 +3,8 @@ name: Publish to Hugging Face Hub
 # One-way GitHub -> Hugging Face sync using keyless OIDC Trusted Publishers.
 # Prerequisite: create all three Hub repos and add GitHub Actions as a Trusted Publisher
 # on each repo's Settings page, pinned to this workflow file (publish.yml).
+# Default free setup: sklearn model + Static Space (in-browser inference, no HF PRO needed).
+# Transformer + Gradio Space requires an HF PRO subscription for cpu-basic hosting.
 
 on:
   push:
@@ -13,9 +15,9 @@ on:
       backend:
         description: Model backend to train and publish
         required: false
-        default: transformer
+        default: sklearn
         type: choice
-        options: [transformer, sklearn]
+        options: [sklearn, transformer]
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ concurrency:
 
 env:
   HF_USERNAME: ${{ vars.HF_USERNAME || 'vamsimiriyala' }}
-  MODEL_BACKEND: ${{ inputs.backend || vars.MODEL_BACKEND || 'transformer' }}
+  MODEL_BACKEND: ${{ inputs.backend || vars.MODEL_BACKEND || 'sklearn' }}
   MIN_MACRO_F1: "0.85"
 
 jobs:
@@ -68,10 +70,17 @@ jobs:
             --min-macro-f1 "$MIN_MACRO_F1" \
             --hf-user "$HF_USERNAME"
 
-      - name: Package Gradio Space
+      - name: Package Space
         run: |
+          if [ "$MODEL_BACKEND" = "transformer" ]; then
+            SPACE_SDK="gradio"
+          else
+            SPACE_SDK="static"
+          fi
           python -m src.package_space \
+            --sdk "$SPACE_SDK" \
             --backend "$MODEL_BACKEND" \
+            --model-dir dist/model \
             --hf-user "$HF_USERNAME" \
             --output-dir dist/space
 

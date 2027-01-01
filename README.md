@@ -6,7 +6,7 @@ An end-to-end, DevOps-focused AI project published to the Hugging Face Hub:
 | --- | --- | --- |
 | Dataset | [`datasets/vamsimiriyala/incident-triage-logs`](https://huggingface.co/datasets/vamsimiriyala/incident-triage-logs) | 10,000 synthetic, labelled Kubernetes / CI-CD / IaC / network incident logs |
 | Model | [`vamsimiriyala/incident-triage-classifier`](https://huggingface.co/vamsimiriyala/incident-triage-classifier) | `severity::root_cause` classifier (ModernBERT fine-tune or TF-IDF baseline) + eval metrics |
-| Space | [`spaces/vamsimiriyala/incident-triage-copilot`](https://huggingface.co/spaces/vamsimiriyala/incident-triage-copilot) | Gradio triage UI returning severity, confidence and remediation runbook |
+| Space | [`spaces/vamsimiriyala/incident-triage-copilot`](https://huggingface.co/spaces/vamsimiriyala/incident-triage-copilot) | Free Static Space: in-browser triage UI returning severity, confidence and remediation runbook |
 
 GitHub source: `vvamzy/incident-triage-copilot` · HF username: `vamsimiriyala`
 
@@ -25,7 +25,8 @@ src/generate_data.py ──> data/*.parquet ──> src/validate.py
                      ▼                        └───────────┬───────────┘
               dist/dataset/                               ▼
                                                      dist/model/
-        space/ + src/{inference,taxonomy}.py ──> src/package_space.py ──> dist/space/
+        static/ + src/export_web_model.py ──┐
+        space/ + src/{inference,taxonomy}.py ┴─> src/package_space.py ──> dist/space/
                                                          │
                                     .github/workflows/publish.yml (hf CLI + OIDC)
                                                          │
@@ -33,7 +34,10 @@ src/generate_data.py ──> data/*.parquet ──> src/validate.py
 ```
 
 `src/taxonomy.py` is the single source of truth for severities, root causes, combined
-labels and remediation runbooks across dataset, model and Space.
+labels and remediation runbooks across dataset, model and Space. `static/triage.js`
+reimplements the TF-IDF + LogisticRegression scoring in JavaScript (parity-tested
+against Python in `tests/test_pipeline.py`), so the Space runs on the free Static tier
+with no server. The Gradio app in `space/` is kept for an optional HF PRO upgrade.
 
 ## Local quickstart
 
@@ -47,7 +51,7 @@ python -m src.validate --data-dir data
 python -m src.cards --stats data/split_stats.json --output dist/dataset/README.md --hf-user vamsimiriyala
 python -m src.train --backend sklearn --data-dir data --output-dir dist/model
 python -m src.evaluate --data-dir data --model-dir dist/model --hf-user vamsimiriyala
-python -m src.package_space --backend sklearn --hf-user vamsimiriyala
+python -m src.package_space --sdk static --backend sklearn --hf-user vamsimiriyala
 
 # Inspect inference
 python -c "from src.inference import TriagePredictor; \
@@ -75,7 +79,7 @@ ruff check . && ruff format --check . && pytest -q
 1. **Create the three public repositories under `vamsimiriyala` on Hugging Face**:
    - Model: [`vamsimiriyala/incident-triage-classifier`](https://huggingface.co/new)
    - Dataset: [`vamsimiriyala/incident-triage-logs`](https://huggingface.co/new/dataset)
-   - Space: [`vamsimiriyala/incident-triage-copilot`](https://huggingface.co/new-space) (Gradio SDK)
+   - Space: [`vamsimiriyala/incident-triage-copilot`](https://huggingface.co/new-space) (**Static SDK** — free; Gradio requires HF PRO)
 2. **Configure Trusted Publishers** on each Hub repo's **Settings → Trusted Publishers**:
    - Provider: `GitHub Actions`
    - GitHub repository: `vvamzy/incident-triage-copilot` (adjust if you pick a different repo name)
@@ -83,10 +87,11 @@ ruff check . && ruff format --check . && pytest -q
    - Workflow file: `publish.yml`
 3. **Set repository variables (optional)** under GitHub **Settings → Secrets and variables → Actions → Variables**:
    - `HF_USERNAME` is already defaulted to `vamsimiriyala` in both workflows — no need to set it
-   - `MODEL_BACKEND` = `transformer` (default) or `sklearn` (tiny, ~1 MB, fastest)
+   - `MODEL_BACKEND` = `sklearn` (default; tiny, fast, Static Space) or `transformer` (ModernBERT fine-tune + Gradio Space, requires HF PRO)
 4. **Push to `main`** (or trigger `workflow_dispatch`) — `publish.yml` generates the data,
-   trains, enforces the `MIN_MACRO_F1` gate (0.85), renders both cards, packages the Space
-   and uploads all three repos with `hf upload` using per-step `HF_OIDC_RESOURCE` scoping.
+   trains, enforces the `MIN_MACRO_F1` gate (0.85), renders both cards, exports the
+   browser-ready model weights, packages the Static Space and uploads all three repos
+   with `hf upload` using per-step `HF_OIDC_RESOURCE` scoping.
 
 Version tags (`v*`) also trigger publishing, so you can cut a release when the model improves.
 
